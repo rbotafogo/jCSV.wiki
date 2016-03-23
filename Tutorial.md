@@ -393,5 +393,174 @@ we need to read row[2][1].
 
 ### Skipping Columns
 
+Sometimes, a CSV file contains columns that are of no interest, and thus, reading them just
+consumes memory without any benefit.  jCSV allows skipping such columns, by defining a 
+mapping.  Bellow an example where the columns :customerno, :mailingaddress and
+:favouritequote are not read:
 
 
+    reader = Jcsv.reader("customer.csv")
+    
+    # Add mapping.  When column is mapped to false, it will not be retrieved from the
+    # file, improving time and speed efficiency
+    reader.mapping = {:customerno => false, :mailingaddress => false, :favouritequote => false}
+    
+
+Note that the headers in the block do not show any of the removed columns, although the
+reader.headers still has all headers.
+
+
+    > p reader.headers    
+    
+    [:customerno, :firstname, :lastname, :birthdate, :mailingaddress, :married, :numberofkids, :favouritequote, :email, :loyaltypoints]
+    
+
+    > reader.read do |line_no, row_no, row, headers|
+    +   p headers
+    +   p row
+    + end    
+    
+    [:firstname, :lastname, :birthdate, :married, :numberofkids, :email, :loyaltypoints]
+    ["John", "Dunbar", "13/06/1945", nil, nil, "jdunbar@gmail.com", "0"]
+    [:firstname, :lastname, :birthdate, :married, :numberofkids, :email, :loyaltypoints]
+    ["Bob", "Down", "25/02/1919", "Y", "0", "bobdown@hotmail.com", "123456"]
+    [:firstname, :lastname, :birthdate, :married, :numberofkids, :email, :loyaltypoints]
+    ["Alice", "Wunderland", "08/08/1985", "Y", "0", "throughthelookingglass@yahoo.com", "2255887799"]
+    [:firstname, :lastname, :birthdate, :married, :numberofkids, :email, :loyaltypoints]
+    ["Bill", "Jobs", "10/07/1973", "Y", "3", "billy34@hotmail.com", "36"]
+    
+
+### Column Reordering
+
+jCSV also allows for reordering the columns of the CSV file.  This is also done through a
+mapping:
+
+
+    reader = Jcsv.reader("customer.csv")
+    
+    # Add filters...
+    reader.filters = {:numberofkids => Jcsv.optional(Jcsv.int),
+                      :married => Jcsv.optional(Jcsv.bool),
+                      :customerno => Jcsv.int}
+    
+    # Mapping allows reordering of columns.  In this example, column 0 (:customerno)
+    # in the csv file will be loaded in position 2 (3rd column); column 1 (:firstname)
+    # in the csv file will be loaded in position 0 (1st column); column 2 on the csv file
+    # will not be loaded (false); column 4 (:birthdate) will be loaded on position 3,
+    # and so on.
+    # When reordering columns, care should be taken to get the mapping right or unexpected
+    # behaviour could result.
+    reader.mapping = {:customerno => 2, :firstname => 0, :lastname => false,
+                      :birthdate => 3, :mailingaddress => false, :married => false,
+                      :numberofkids => false, :favouritequote => false, :email => 1,
+                      :loyaltypoints => 4}
+    
+
+    > reader.read do |line_no, row_no, row, headers|
+    +   p headers
+    +   p row
+    + end    
+    
+    [:firstname, :email, :customerno, :birthdate, :loyaltypoints]
+    ["John", "jdunbar@gmail.com", 1, "13/06/1945", "0"]
+    [:firstname, :email, :customerno, :birthdate, :loyaltypoints]
+    ["Bob", "bobdown@hotmail.com", 2, "25/02/1919", "123456"]
+    [:firstname, :email, :customerno, :birthdate, :loyaltypoints]
+    ["Alice", "throughthelookingglass@yahoo.com", 3, "08/08/1985", "2255887799"]
+    [:firstname, :email, :customerno, :birthdate, :loyaltypoints]
+    ["Bill", "billy34@hotmail.com", 4, "10/07/1973", "36"]
+    
+
+## Read to Map
+
+In this section we show how to read data into an array of maps (hashes) instead as into 
+an array of arrays.  Reading to map is very easy and only requires passing one argument: 
+'format: :map'.
+
+
+    reader = Jcsv.reader("customer.csv", format: :map)
+    
+    # map is an array of hashes
+    map = reader.read
+    
+
+In order to get the :loyaltypoints for the second customer we do:
+
+
+    > p map[1][:loyaltypoints]    
+    
+    "123456"
+    
+
+Reading to maps support most of the same arguments as reading to lists.  Bellow we read
+with chunk_size 2, and strings as key:
+
+
+    reader = Jcsv.reader("customer.csv", format: :map, chunk_size: 2, strings_as_keys: true)
+    map = reader.read
+    
+
+With chunk_size 2, we have in variable map two chunks, each of size 2.  Let's take a look
+at the first element of the second chunk, i.e., the third row of data:
+
+
+    > p map[1][0]    
+    
+    {"customerNo"=>"3", "firstName"=>"Alice", "lastName"=>"Wunderland", "birthDate"=>"08/08/1985", "mailingAddress"=>"One Microsoft Way\nRedmond, WA 98052-6399\nUnited States", "married"=>"Y", "numberOfKids"=>"0", "favouriteQuote"=>"\"Play it, Sam. Play \"As Time Goes By.\"\" - Casablanca", "email"=>"throughthelookingglass@yahoo.com", "loyaltyPoints"=>"2255887799"}
+    
+
+Filters and mappings are also supported for maps.  Note that we introduce some new filters:
+Jcsv.long and Jcsv.date.  We also show how to rename columns by using a mapping, for instance,
+we want column :numberofkids to be mapped to :numero_criancas which is the same label but in
+portuguese.  Note also that we map :loyaltypoints to the string with white spaces 
+"pontos fielidade".  Finally, columns :customerno, :mailingaddress and :favouritequote are
+also droped.
+
+
+    # type is :map. Rows are hashes. Set the default filter to not_nil. That is, all
+    # fields are required unless explicitly set to optional.
+    reader = Jcsv.reader("customer.csv", format: :map, default_filter: Jcsv.not_nil)
+    
+    # Set numberOfKids and married as optional, otherwise an exception will be raised
+    reader.filters = {:numberofkids => Jcsv.optional(Jcsv.int),
+                      :married => Jcsv.optional(Jcsv.bool),
+                      :loyaltypoints => Jcsv.long,
+                      :customerno => Jcsv.int,
+                      :birthdate => Jcsv.date("dd/MM/yyyy")}
+    
+    # When parsing to map, it is possible to make a mapping. If column name is :false
+    # the column will be removed from the returned row
+    reader.mapping = {:numberofkids => :numero_criancas,
+                      :married => "casado",
+                      :loyaltypoints => "pontos fidelidade",
+                      :customerno => false,
+                      :mailingaddress => false,
+                      :favouritequote => false}
+    
+    reader.read do |line_no, row_no, row|
+      puts row
+    end
+    {:firstname=>"John", :lastname=>"Dunbar", :birthdate=>1945-06-13 00:00:00 -0300, "casado"=>nil, :numero_criancas=>nil, :email=>"jdunbar@gmail.com", "pontos fidelidade"=>0}
+    {:firstname=>"Bob", :lastname=>"Down", :birthdate=>1919-02-25 00:00:00 -0300, "casado"=>true, :numero_criancas=>0, :email=>"bobdown@hotmail.com", "pontos fidelidade"=>123456}
+    {:firstname=>"Alice", :lastname=>"Wunderland", :birthdate=>1985-08-08 00:00:00 -0300, "casado"=>true, :numero_criancas=>0, :email=>"throughthelookingglass@yahoo.com", "pontos fidelidade"=>2255887799}
+    {:firstname=>"Bill", :lastname=>"Jobs", :birthdate=>1973-07-10 00:00:00 -0300, "casado"=>true, :numero_criancas=>3, :email=>"billy34@hotmail.com", "pontos fidelidade"=>36}
+    
+
+Reading as map also supports reading as enumerator:
+
+
+    reader = Jcsv.reader("customer.csv", chunk_size: 2, format: :map)
+    
+    # Add filters, so that we get 'objects' instead of strings for filtered fields
+    reader.filters = {"numberOfKids" => Jcsv.optional(Jcsv.int),
+                      "married" => Jcsv.optional(Jcsv.bool),
+                      "customerNo" => Jcsv.int}
+    
+    enum = reader.each
+    chunk = enum.next
+    
+
+    > p chunk[2][1][:married]    
+    
+    true
+    
