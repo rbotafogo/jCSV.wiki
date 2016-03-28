@@ -109,6 +109,7 @@ to symbol.
 
 
     require 'jcsv'
+    require 'pp'
     
     # Create a new reader by passing the filename to be parsed
     reader = Jcsv.reader("customer.csv")
@@ -293,9 +294,28 @@ As with super_csv, jCSV also supports data chunking, by passing as argumento the
     content = reader.read
     
 
-    > p content[0]    
+    > pp content[0]    
     
-    [[1, "John", "Dunbar", "13/06/1945", "1600 Amphitheatre Parkway\nMountain View, CA 94043\nUnited States", nil, nil, "\"May the Force be with you.\" - Star Wars", "jdunbar@gmail.com", "0"], [2, "Bob", "Down", "25/02/1919", "1601 Willow Rd.\nMenlo Park, CA 94025\nUnited States", true, 0, "\"Frankly, my dear, I don't give a damn.\" - Gone With The Wind", "bobdown@hotmail.com", "123456"]]
+    [[1,
+      "John",
+      "Dunbar",
+      "13/06/1945",
+      "1600 Amphitheatre Parkway\nMountain View, CA 94043\nUnited States",
+      nil,
+      nil,
+      "\"May the Force be with you.\" - Star Wars",
+      "jdunbar@gmail.com",
+      "0"],
+     [2,
+      "Bob",
+      "Down",
+      "25/02/1919",
+      "1601 Willow Rd.\nMenlo Park, CA 94025\nUnited States",
+      true,
+      0,
+      "\"Frankly, my dear, I don't give a damn.\" - Gone With The Wind",
+      "bobdown@hotmail.com",
+      "123456"]]
     
 
 Note now that content[0] is an array of array.  The external array is of size 2, the chunk 
@@ -314,16 +334,56 @@ size 1, since there are no more records after that.  When reading chunks, in the
                       :married => Jcsv.optional(Jcsv.bool),
                       :customerno => Jcsv.int}
     
-    reader.read do |line_no, row_no, chunk, headers|
-      puts "line number: #{line_no}, row number: #{row_no}"
-      p chunk
-      puts
-    end
+
+    > reader.read do |line_no, row_no, chunk, headers|
+    +   puts "line number: #{line_no}, row number: #{row_no}"
+    +   pp chunk
+    +   puts
+    + end    
+    
     line number: 10, row number: 4
-    [[1, "John", "Dunbar", "13/06/1945", "1600 Amphitheatre Parkway\nMountain View, CA 94043\nUnited States", nil, nil, "\"May the Force be with you.\" - Star Wars", "jdunbar@gmail.com", "0"], [2, "Bob", "Down", "25/02/1919", "1601 Willow Rd.\nMenlo Park, CA 94025\nUnited States", true, 0, "\"Frankly, my dear, I don't give a damn.\" - Gone With The Wind", "bobdown@hotmail.com", "123456"], [3, "Alice", "Wunderland", "08/08/1985", "One Microsoft Way\nRedmond, WA 98052-6399\nUnited States", true, 0, "\"Play it, Sam. Play \"As Time Goes By.\"\" - Casablanca", "throughthelookingglass@yahoo.com", "2255887799"]]
+    [[1,
+      "John",
+      "Dunbar",
+      "13/06/1945",
+      "1600 Amphitheatre Parkway\nMountain View, CA 94043\nUnited States",
+      nil,
+      nil,
+      "\"May the Force be with you.\" - Star Wars",
+      "jdunbar@gmail.com",
+      "0"],
+     [2,
+      "Bob",
+      "Down",
+      "25/02/1919",
+      "1601 Willow Rd.\nMenlo Park, CA 94025\nUnited States",
+      true,
+      0,
+      "\"Frankly, my dear, I don't give a damn.\" - Gone With The Wind",
+      "bobdown@hotmail.com",
+      "123456"],
+     [3,
+      "Alice",
+      "Wunderland",
+      "08/08/1985",
+      "One Microsoft Way\nRedmond, WA 98052-6399\nUnited States",
+      true,
+      0,
+      "\"Play it, Sam. Play \"As Time Goes By.\"\" - Casablanca",
+      "throughthelookingglass@yahoo.com",
+      "2255887799"]]
     
     line number: 13, row number: 5
-    [[4, "Bill", "Jobs", "10/07/1973", "2701 San Tomas Expressway\nSanta Clara, CA 95050\nUnited States", true, 3, "\"You've got to ask yourself one question: \"Do I feel lucky?\" Well, do ya, punk?\" - Dirty Harry", "billy34@hotmail.com", "36"]]
+    [[4,
+      "Bill",
+      "Jobs",
+      "10/07/1973",
+      "2701 San Tomas Expressway\nSanta Clara, CA 95050\nUnited States",
+      true,
+      3,
+      "\"You've got to ask yourself one question: \"Do I feel lucky?\" Well, do ya, punk?\" - Dirty Harry",
+      "billy34@hotmail.com",
+      "36"]]
     
     
 
@@ -353,9 +413,40 @@ The 'chunk' variable above is an array with the following elements: line_no, row
 and headers.  In this example, at this point we have read only two records.
 
 
-    > p chunk    
+    > pp chunk    
     
-    [7, 3, [[1, "John", "Dunbar", "13/06/1945", "1600 Amphitheatre Parkway\nMountain View, CA 94043\nUnited States", nil, nil, "\"May the Force be with you.\" - Star Wars", "jdunbar@gmail.com", "0"], [2, "Bob", "Down", "25/02/1919", "1601 Willow Rd.\nMenlo Park, CA 94025\nUnited States", true, 0, "\"Frankly, my dear, I don't give a damn.\" - Gone With The Wind", "bobdown@hotmail.com", "123456"]], [:customerno, :firstname, :lastname, :birthdate, :mailingaddress, :married, :numberofkids, :favouritequote, :email, :loyaltypoints]]
+    [7,
+     3,
+     [[1,
+       "John",
+       "Dunbar",
+       "13/06/1945",
+       "1600 Amphitheatre Parkway\nMountain View, CA 94043\nUnited States",
+       nil,
+       nil,
+       "\"May the Force be with you.\" - Star Wars",
+       "jdunbar@gmail.com",
+       "0"],
+      [2,
+       "Bob",
+       "Down",
+       "25/02/1919",
+       "1601 Willow Rd.\nMenlo Park, CA 94025\nUnited States",
+       true,
+       0,
+       "\"Frankly, my dear, I don't give a damn.\" - Gone With The Wind",
+       "bobdown@hotmail.com",
+       "123456"]],
+     [:customerno,
+      :firstname,
+      :lastname,
+      :birthdate,
+      :mailingaddress,
+      :married,
+      :numberofkids,
+      :favouritequote,
+      :email,
+      :loyaltypoints]]
     
 
 In order to read the other two records we need to call method 'next' again:
@@ -504,9 +595,18 @@ With chunk_size 2, we have in variable map two chunks, each of size 2.  Let's ta
 at the first element of the second chunk, i.e., the third row of data:
 
 
-    > p map[1][0]    
+    > pp map[1][0]    
     
-    {"customerNo"=>"3", "firstName"=>"Alice", "lastName"=>"Wunderland", "birthDate"=>"08/08/1985", "mailingAddress"=>"One Microsoft Way\nRedmond, WA 98052-6399\nUnited States", "married"=>"Y", "numberOfKids"=>"0", "favouriteQuote"=>"\"Play it, Sam. Play \"As Time Goes By.\"\" - Casablanca", "email"=>"throughthelookingglass@yahoo.com", "loyaltyPoints"=>"2255887799"}
+    {"customerNo"=>"3",
+     "firstName"=>"Alice",
+     "lastName"=>"Wunderland",
+     "birthDate"=>"08/08/1985",
+     "mailingAddress"=>"One Microsoft Way\nRedmond, WA 98052-6399\nUnited States",
+     "married"=>"Y",
+     "numberOfKids"=>"0",
+     "favouriteQuote"=>"\"Play it, Sam. Play \"As Time Goes By.\"\" - Casablanca",
+     "email"=>"throughthelookingglass@yahoo.com",
+     "loyaltyPoints"=>"2255887799"}
     
 
 Filters and mappings are also supported for maps.  Note that we introduce some new filters:
@@ -538,12 +638,36 @@ also droped.
                       :favouritequote => false}
     
     reader.read do |line_no, row_no, row|
-      puts row
+      pp row
     end
-    {:firstname=>"John", :lastname=>"Dunbar", :birthdate=>1945-06-13 00:00:00 -0300, "casado"=>nil, :numero_criancas=>nil, :email=>"jdunbar@gmail.com", "pontos fidelidade"=>0}
-    {:firstname=>"Bob", :lastname=>"Down", :birthdate=>1919-02-25 00:00:00 -0300, "casado"=>true, :numero_criancas=>0, :email=>"bobdown@hotmail.com", "pontos fidelidade"=>123456}
-    {:firstname=>"Alice", :lastname=>"Wunderland", :birthdate=>1985-08-08 00:00:00 -0300, "casado"=>true, :numero_criancas=>0, :email=>"throughthelookingglass@yahoo.com", "pontos fidelidade"=>2255887799}
-    {:firstname=>"Bill", :lastname=>"Jobs", :birthdate=>1973-07-10 00:00:00 -0300, "casado"=>true, :numero_criancas=>3, :email=>"billy34@hotmail.com", "pontos fidelidade"=>36}
+    {:firstname=>"John",
+     :lastname=>"Dunbar",
+     :birthdate=>1945-06-13 00:00:00 -0300,
+     "casado"=>nil,
+     :numero_criancas=>nil,
+     :email=>"jdunbar@gmail.com",
+     "pontos fidelidade"=>0}
+    {:firstname=>"Bob",
+     :lastname=>"Down",
+     :birthdate=>1919-02-25 00:00:00 -0300,
+     "casado"=>true,
+     :numero_criancas=>0,
+     :email=>"bobdown@hotmail.com",
+     "pontos fidelidade"=>123456}
+    {:firstname=>"Alice",
+     :lastname=>"Wunderland",
+     :birthdate=>1985-08-08 00:00:00 -0300,
+     "casado"=>true,
+     :numero_criancas=>0,
+     :email=>"throughthelookingglass@yahoo.com",
+     "pontos fidelidade"=>2255887799}
+    {:firstname=>"Bill",
+     :lastname=>"Jobs",
+     :birthdate=>1973-07-10 00:00:00 -0300,
+     "casado"=>true,
+     :numero_criancas=>3,
+     :email=>"billy34@hotmail.com",
+     "pontos fidelidade"=>36}
     
 
 Reading as map also supports reading as enumerator:
@@ -560,9 +684,19 @@ Reading as map also supports reading as enumerator:
     chunk = enum.next
     
 
-    > p chunk[2][1]    
+    > pp chunk[2][1]    
     
-    {:customerno=>"2", :firstname=>"Bob", :lastname=>"Down", :birthdate=>"25/02/1919", :mailingaddress=>"1601 Willow Rd.\nMenlo Park, CA 94025\nUnited States", :married=>true, :numberofkids=>"0", :favouritequote=>"\"Frankly, my dear, I don't give a damn.\" - Gone With The Wind", :email=>"bobdown@hotmail.com", :loyaltypoints=>"123456"}
+    {:customerno=>"2",
+     :firstname=>"Bob",
+     :lastname=>"Down",
+     :birthdate=>"25/02/1919",
+     :mailingaddress=>"1601 Willow Rd.\nMenlo Park, CA 94025\nUnited States",
+     :married=>true,
+     :numberofkids=>"0",
+     :favouritequote=>
+      "\"Frankly, my dear, I don't give a damn.\" - Gone With The Wind",
+     :email=>"bobdown@hotmail.com",
+     :loyaltypoints=>"123456"}
     
 
 ## Dimensions
@@ -614,14 +748,29 @@ will be read as an array of maps:
     
 
     > treatment.first(5).each do |row|
-    +   p row
+    +   pp row
     + end    
     
-    {:base=>"11", :age=>"31", :"seizure.rate"=>"5", :key=>["1", "1", "placebo", "1"]}
-    {:base=>"11", :age=>"31", :"seizure.rate"=>"3", :key=>["110", "1", "placebo", "2"]}
-    {:base=>"11", :age=>"31", :"seizure.rate"=>"3", :key=>["112", "1", "placebo", "3"]}
-    {:base=>"11", :age=>"31", :"seizure.rate"=>"3", :key=>["114", "1", "placebo", "4"]}
-    {:base=>"11", :age=>"30", :"seizure.rate"=>"3", :key=>["2", "2", "placebo", "1"]}
+    {:base=>"11",
+     :age=>"31",
+     :"seizure.rate"=>"5",
+     :key=>["1", "1", "placebo", "1"]}
+    {:base=>"11",
+     :age=>"31",
+     :"seizure.rate"=>"3",
+     :key=>["110", "1", "placebo", "2"]}
+    {:base=>"11",
+     :age=>"31",
+     :"seizure.rate"=>"3",
+     :key=>["112", "1", "placebo", "3"]}
+    {:base=>"11",
+     :age=>"31",
+     :"seizure.rate"=>"3",
+     :key=>["114", "1", "placebo", "4"]}
+    {:base=>"11",
+     :age=>"30",
+     :"seizure.rate"=>"3",
+     :key=>["2", "2", "placebo", "1"]}
     
 
 Observe that the :key hashkey has an array with all the element's dimensions and the other
@@ -665,9 +814,16 @@ dimension, which is subject.  So treatment["placebo"]["1"] shows the data
 for all four periods os treatment for subject "1".
 
 
-    > p treatment["placebo"]["1"]    
+    > pp treatment["placebo"]["1"]    
     
-    {"1"=>{:base=>"11", :age=>"31", :"seizure.rate"=>"5", :key=>["placebo", "1", "1"]}, "2"=>{:base=>"11", :age=>"31", :"seizure.rate"=>"3", :key=>["placebo", "1", "2"]}, "3"=>{:base=>"11", :age=>"31", :"seizure.rate"=>"3", :key=>["placebo", "1", "3"]}, "4"=>{:base=>"11", :age=>"31", :"seizure.rate"=>"3", :key=>["placebo", "1", "4"]}}
+    {"1"=>
+      {:base=>"11", :age=>"31", :"seizure.rate"=>"5", :key=>["placebo", "1", "1"]},
+     "2"=>
+      {:base=>"11", :age=>"31", :"seizure.rate"=>"3", :key=>["placebo", "1", "2"]},
+     "3"=>
+      {:base=>"11", :age=>"31", :"seizure.rate"=>"3", :key=>["placebo", "1", "3"]},
+     "4"=>
+      {:base=>"11", :age=>"31", :"seizure.rate"=>"3", :key=>["placebo", "1", "4"]}}
     
 
 As we can see, on the first period, subject "1" had base = "11", age = "31", 
@@ -689,23 +845,92 @@ Progabide would be accessed with 'treatment["Progabide"]["1"]'.  In the current
 forms, we need to know that patient "38" was treated with Progabide. 
 
 
-    > p treatment["Progabide"]["38"]    
+    > pp treatment["Progabide"]["38"]    
     
-    {"1"=>{:base=>"67", :age=>"20", :"seizure.rate"=>"3", :key=>["Progabide", "38", "1"]}, "2"=>{:base=>"67", :age=>"20", :"seizure.rate"=>"7", :key=>["Progabide", "38", "2"]}, "3"=>{:base=>"67", :age=>"20", :"seizure.rate"=>"7", :key=>["Progabide", "38", "3"]}, "4"=>{:base=>"67", :age=>"20", :"seizure.rate"=>"7", :key=>["Progabide", "38", "4"]}}
+    {"1"=>
+      {:base=>"67",
+       :age=>"20",
+       :"seizure.rate"=>"3",
+       :key=>["Progabide", "38", "1"]},
+     "2"=>
+      {:base=>"67",
+       :age=>"20",
+       :"seizure.rate"=>"7",
+       :key=>["Progabide", "38", "2"]},
+     "3"=>
+      {:base=>"67",
+       :age=>"20",
+       :"seizure.rate"=>"7",
+       :key=>["Progabide", "38", "3"]},
+     "4"=>
+      {:base=>"67",
+       :age=>"20",
+       :"seizure.rate"=>"7",
+       :key=>["Progabide", "38", "4"]}}
     
 
 Dimensions' elements can be accessed by accessing reader's 'dimensions' instance
 variable and getting the labels:
 
 
-    > p reader.dimensions[:treatment].labels
-    + p reader.dimensions[:period].labels    
+    > pp reader.dimensions[:treatment].labels
+    + pp reader.dimensions[:period].labels    
     
     {"placebo"=>0, "Progabide"=>1}
     {"1"=>0, "2"=>1, "3"=>2, "4"=>3}
     
 
 ### Dimensions Ordering
+
+Dimensions should be read from slowest to fast changing in the file.  The example bellow
+shows a CSV file and the proper way of organizing dimensions:
+
+
+    Dim 1	Dim 2	Dim 3	Data
+    A	X	K	1
+    A	X	J	2
+    A	Y	H	3
+    A	Y	G	4
+    B	X	K	5
+    B	X	J	6
+    B	Y	H	7
+    B	Y	G	8
+    C	X	K	9
+    C	X	J	10
+    C	Y	H	11
+    C	Y	G	12
+    
+
+    reader = Jcsv.reader("GoodOrder.csv", format: :map, chunk_size: :all, col_sep: ";",
+                         dimensions: [:dim_1, :dim_2, :dim_3], deep_map: true)
+    
+    table = reader.read[0]
+    
+
+    > pp table    
+    
+    {"A"=>
+      {"X"=>
+        {"K"=>{:data=>"1", :key=>["A", "X", "K"]},
+         "J"=>{:data=>"2", :key=>["A", "X", "J"]}},
+       "Y"=>
+        {"H"=>{:data=>"3", :key=>["A", "Y", "H"]},
+         "G"=>{:data=>"4", :key=>["A", "Y", "G"]}}},
+     "B"=>
+      {"X"=>
+        {"K"=>{:data=>"5", :key=>["B", "X", "K"]},
+         "J"=>{:data=>"6", :key=>["B", "X", "J"]}},
+       "Y"=>
+        {"H"=>{:data=>"7", :key=>["B", "Y", "H"]},
+         "G"=>{:data=>"8", :key=>["B", "Y", "G"]}}},
+     "C"=>
+      {"X"=>
+        {"K"=>{:data=>"9", :key=>["C", "X", "K"]},
+         "J"=>{:data=>"10", :key=>["C", "X", "J"]}},
+       "Y"=>
+        {"H"=>{:data=>"11", :key=>["C", "Y", "H"]},
+         "G"=>{:data=>"12", :key=>["C", "Y", "G"]}}}}
+    
 
 
 
