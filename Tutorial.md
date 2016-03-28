@@ -560,7 +560,153 @@ Reading as map also supports reading as enumerator:
     chunk = enum.next
     
 
-    > p chunk[2][1][:married]    
+    > p chunk[2][1]    
     
-    true
+    {:customerno=>"2", :firstname=>"Bob", :lastname=>"Down", :birthdate=>"25/02/1919", :mailingaddress=>"1601 Willow Rd.\nMenlo Park, CA 94025\nUnited States", :married=>true, :numberofkids=>"0", :favouritequote=>"\"Frankly, my dear, I don't give a damn.\" - Gone With The Wind", :email=>"bobdown@hotmail.com", :loyaltypoints=>"123456"}
     
+
+## Dimensions
+
+From Wikipedia:  
+
+"A dimension is a structure that categorizes facts and measures in order to enable users 
+to answer business questions. Commonly used dimensions are people, products, 
+place and time.
+
+In a data warehouse, dimensions provide structured labeling information to otherwise 
+unordered numeric measures. The dimension is a data set composed of individual, 
+non-overlapping data elements. The primary functions of dimensions are threefold: 
+to provide filtering, grouping and labelling."
+
+Data often has dimensions, but they are just treated as labels for the data in a column of
+the CSV file.
+
+The following excerpt shows data from an experiment in which patients with epilepsy were 
+given either a placebo or Progabide to check the effect of this medicament in their 
+seizure rate during a four week treatment period (data from R). 
+
+Clearly, treatment is a 
+dimension in this data, as a patient is either given a placebo or Progabide. The patient id
+(first column) can also be considered a dimension. In this experiment there were 59 patients,
+during a 4 week period, thus this dataset has 236 rows.
+
+
+    "patient","treatment","base","age","seizure.rate","period","subject"
+    "1","placebo",11,31,5,"1","1"
+    "110","placebo",11,31,3,"2","1"
+    "112","placebo",11,31,3,"3","1"
+    "114","placebo",11,31,3,"4","1"
+    "29","Progabide",76,18,11,"1","29"
+    "291","Progabide",76,18,14,"2","29"
+    "292","Progabide",76,18,9,"3","29"
+    "293","Progabide",76,18,8,"4","29"
+    "30","Progabide",38,32,8,"1","30"
+    
+
+Let's now read this dataset and see how dimensions can help understand this data and organize
+it.  Four dimensions are set for this dataset: patient, subject, treatment and period and it
+will be read as an array of maps:
+
+
+    reader = Jcsv.reader("epilepsy.csv", format: :map, 
+                         dimensions: [:patient, :subject, :treatment, :period])
+    treatment = reader.read
+    
+
+    > treatment.first(5).each do |row|
+    +   p row
+    + end    
+    
+    {:base=>"11", :age=>"31", :"seizure.rate"=>"5", :key=>["1", "1", "placebo", "1"]}
+    {:base=>"11", :age=>"31", :"seizure.rate"=>"3", :key=>["110", "1", "placebo", "2"]}
+    {:base=>"11", :age=>"31", :"seizure.rate"=>"3", :key=>["112", "1", "placebo", "3"]}
+    {:base=>"11", :age=>"31", :"seizure.rate"=>"3", :key=>["114", "1", "placebo", "4"]}
+    {:base=>"11", :age=>"30", :"seizure.rate"=>"3", :key=>["2", "2", "placebo", "1"]}
+    
+
+Observe that the :key hashkey has an array with all the element's dimensions and the other
+columns are still processed as in a regular map reader.  At this point it might not be
+clear what the benefit of dimensions are, but let's move a little bit forward.
+
+
+### Deep Map
+
+In the next
+example we will add some new directives to the reader: chunk_size :all and deep_map true.
+The patient field will be ignored, since this is redundant information that can be
+obtained from the subject: 
+
+
+    reader = Jcsv.reader("epilepsy.csv", format: :map, chunk_size: :all,
+                         dimensions: [:treatment, :subject, :period], deep_map: true)
+    
+    # remove the :patient field from the data, as this field is already given by the
+    # :subject field.
+    reader.mapping = {:patient => false}
+    
+    treatment = reader.read[0]
+    
+
+First let's understand the directive chunk_size :all: this indicates that the file 
+should be read in one large chunk.  When reading chunks, each chunk is an array, of
+arrays of the given chunk size.  When reading chunk_size all, the returned data
+is in an array that has an array with all row, this is why we have treatment 
+above to be reader.read[0].
+
+The attentive reader might ask: "why do we need chunc_size :all, since when no
+chunk size is given the whole file is read anyway?".  This has to do with the
+directive deep_map true.  When deep_map is used, the first dimension's elements 
+are keys to the second dimensions element's and so on.  In order to be able to
+make deep maps chunks of data need to be read.  
+
+The treatment variable above is a hash that has two entries: 'placebo' and 
+'Progabide'.  The placebo entry has as entries the elements from the second 
+dimension, which is subject.  So treatment["placebo"]["1"] shows the data
+for all four periods os treatment for subject "1".
+
+
+    > p treatment["placebo"]["1"]    
+    
+    {"1"=>{:base=>"11", :age=>"31", :"seizure.rate"=>"5", :key=>["placebo", "1", "1"]}, "2"=>{:base=>"11", :age=>"31", :"seizure.rate"=>"3", :key=>["placebo", "1", "2"]}, "3"=>{:base=>"11", :age=>"31", :"seizure.rate"=>"3", :key=>["placebo", "1", "3"]}, "4"=>{:base=>"11", :age=>"31", :"seizure.rate"=>"3", :key=>["placebo", "1", "4"]}}
+    
+
+As we can see, on the first period, subject "1" had base = "11", age = "31", 
+seizure.rate = "5".  On the second period it's seizure.rate was "3".  We can
+get this from our treatment variable with:
+
+
+    > p treatment["placebo"]["1"]["2"][:"seizure.rate"]    
+    
+    "3"
+    
+
+Let's take a look at another entry: a subject 38 that uses Progabide.  One aspect to be
+noted in the subject's dimensions on is that it would be better for subjects to be 
+numbered 1, 2, 3, etc. for treatment with 'placebo' and also, 1, 2, 3, etc. for treatment
+with 'Progabide'.  If this were the case then the first patient treated with placebo 
+would be accessed with 'treatment["placebo"]["1"]' and the first patient treated with
+Progabide would be accessed with 'treatment["Progabide"]["1"]'.  In the current 
+forms, we need to know that patient "38" was treated with Progabide. 
+
+
+    > p treatment["Progabide"]["38"]    
+    
+    {"1"=>{:base=>"67", :age=>"20", :"seizure.rate"=>"3", :key=>["Progabide", "38", "1"]}, "2"=>{:base=>"67", :age=>"20", :"seizure.rate"=>"7", :key=>["Progabide", "38", "2"]}, "3"=>{:base=>"67", :age=>"20", :"seizure.rate"=>"7", :key=>["Progabide", "38", "3"]}, "4"=>{:base=>"67", :age=>"20", :"seizure.rate"=>"7", :key=>["Progabide", "38", "4"]}}
+    
+
+Dimensions' elements can be accessed by accessing reader's 'dimensions' instance
+variable and getting the labels:
+
+
+    > p reader.dimensions[:treatment].labels
+    + p reader.dimensions[:period].labels    
+    
+    {"placebo"=>0, "Progabide"=>1}
+    {"1"=>0, "2"=>1, "3"=>2, "4"=>3}
+    
+
+### Dimensions Ordering
+
+
+
+
