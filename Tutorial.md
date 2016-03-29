@@ -886,6 +886,7 @@ Dimensions should be read from slowest to fast changing in the file.  The exampl
 shows a CSV file and the proper way of organizing dimensions:
 
 
+    # File GoodOrder.csv
     Dim 1	Dim 2	Dim 3	Data
     A	X	K	1
     A	X	J	2
@@ -932,6 +933,190 @@ shows a CSV file and the proper way of organizing dimensions:
          "G"=>{:data=>"12", :key=>["C", "Y", "G"]}}}}
     
 
+Changing the order of reading dimensions will generate errors:
 
 
+    reader = Jcsv.reader("GoodOrder.csv", format: :map, chunk_size: :all, col_sep: ";",
+                         dimensions: [:dim_2, :dim_1, :dim_3], deep_map: true)
+    table = reader.read[0]
+    
+    "Error reading row: [C, X, K, 9] in field 'dim_1'. Dimension 'dim_1' is frozen.  Cannot add label 'C'."
+    "Error reading row: [C, X, J, 10] in field 'dim_1'. Dimension 'dim_1' is frozen.  Cannot add label 'C'."
+    "Error reading row: [C, Y, H, 11] in field 'dim_1'. Dimension 'dim_1' is frozen.  Cannot add label 'C'."
+    "Error reading row: [C, Y, G, 12] in field 'dim_1'. Dimension 'dim_1' is frozen.  Cannot add label 'C'."
+    
+
+In this example we get a message saying that dimension 'dim_1' is frozen.  What does that 
+mean? As we explained above, the CSV reader expects slower changing dimensions to be read
+first.  The proper order of reading dimensions is thus, dim_1, dim_2, dim_3.  A dimension
+becomes frozen whenever it cycles back to its first element.  In this example, dim_2 is
+X, X, Y, Y when it cycles back to X it becomes frozen indicating that X and Y are the
+only two elements in this dimension.  When a dimension if frozen all dimensions after
+it are also frozen.  In this case, dim_1 and dim_3 also become frozen.
+
+When dim_2 cycles back to X the values of dim_1 that were read are A and B.  When it 
+becomes frozen, no other element can be added to this dimension.  When label C is
+read form dim_1, it generates the error saying that label C cannot be added to
+dim_1.
+
+We will now read the file bellow, BadOrder.csv.  It contains the same data as above
+but dimension dim_2 is the first column:
+
+
+    # File BadOrder.csv
+    Dim_2	Dim_1	Dim_3	Data
+    X	A	K	1
+    X	A	J	2
+    Y	A	H	3
+    Y	A	G	4
+    X	B	K	5
+    X	B	J	6
+    Y	B	H	7
+    Y	B	G	8
+    X	C	K	9
+    X	C	J	10
+    Y	C	H	11
+    Y	C	G	12
+    
+
+    reader = Jcsv.reader("BadOrder.csv", format: :map, chunk_size: :all, col_sep: ";",
+                         dimensions: [:dim_2, :dim_1, :dim_3], deep_map: true)
+    table = reader.read[0]
+    
+    "Error reading row: [X, B, K, 5] in field 'dim_1'. Dimension 'dim_1' is frozen.  Cannot add label 'B'."
+    "Error reading row: [X, B, J, 6] in field 'dim_1'. Dimension 'dim_1' is frozen.  Cannot add label 'B'."
+    "Error reading row: [Y, B, H, 7] in field 'dim_1'. Dimension 'dim_1' is frozen.  Cannot add label 'B'."
+    "Error reading row: [Y, B, G, 8] in field 'dim_1'. Dimension 'dim_1' is frozen.  Cannot add label 'B'."
+    "Error reading row: [X, C, K, 9] in field 'dim_1'. Dimension 'dim_1' is frozen.  Cannot add label 'C'."
+    "Error reading row: [X, C, J, 10] in field 'dim_1'. Dimension 'dim_1' is frozen.  Cannot add label 'C'."
+    "Error reading row: [Y, C, H, 11] in field 'dim_1'. Dimension 'dim_1' is frozen.  Cannot add label 'C'."
+    "Error reading row: [Y, C, G, 12] in field 'dim_1'. Dimension 'dim_1' is frozen.  Cannot add label 'C'."
+    
+
+Note now that the error happens earlier in the file.  Again, as we read dim_2 we get 
+X, X, Y, Y.  When we cycle back to X, dim_2 is frozen, freezing dim_1 and dim_3 in 
+the sequence.  Now when the first B is read, dim_1 is already frozen and an error is
+issued.
+
+Even though an error is issued, reading continues normally and the table can be 
+printed:
+
+
+    > pp table    
+    
+    {"X"=>
+      {"A"=>
+        {"K"=>{:data=>"1", :key=>["X", "A", "K"]},
+         "J"=>{:data=>"2", :key=>["X", "A", "J"]}},
+       "B"=>
+        {"K"=>{:data=>"5", :key=>["X", "B", "K"]},
+         "J"=>{:data=>"6", :key=>["X", "B", "J"]}},
+       "C"=>
+        {"K"=>{:data=>"9", :key=>["X", "C", "K"]},
+         "J"=>{:data=>"10", :key=>["X", "C", "J"]}}},
+     "Y"=>
+      {"A"=>
+        {"H"=>{:data=>"3", :key=>["Y", "A", "H"]},
+         "G"=>{:data=>"4", :key=>["Y", "A", "G"]}},
+       "B"=>
+        {"H"=>{:data=>"7", :key=>["Y", "B", "H"]},
+         "G"=>{:data=>"8", :key=>["Y", "B", "G"]}},
+       "C"=>
+        {"H"=>{:data=>"11", :key=>["Y", "C", "H"]},
+         "G"=>{:data=>"12", :key=>["Y", "C", "G"]}}}}
+    
+
+If reading continues normally, why is an error issued?  For large datasets, when 
+data is organized with the slowest changing dimension first, it becomes easier to
+identify missing or duplicated data.  It is also a necessary condition for reading
+data into a vector, as we will show in the the next section ("Reading into a Vector").
+
+We now show a data file in which there is missing data. Note that we removed the 
+fourth line from the file, and note also that this is not easily identified.  In a
+larger dataset, seeing this would be very hard.  
+
+
+    # File missing_data.csv
+    Dim_1	Dim_2	Dim_3	Data
+    A	X	K	1
+    A	X	J	2
+    A	Y	H	3
+    B	X	K	5
+    B	X	J	6
+    B	Y	H	7
+    B	Y	G	8
+    C	X	K	9
+    C	X	J	10
+    C	Y	H	11
+    C	Y	G	12
+    
+
+    reader = Jcsv.reader("missing_data.csv", format: :map, chunk_size: :all, col_sep: ";",
+                         dimensions: [:dim_1, :dim_2, :dim_3], deep_map: true)
+    table = reader.read[0]
+    
+    "Error reading row: [B, Y, G, 8] in field 'dim_3'. Dimension 'dim_3' is frozen.  Cannot add label 'G'."
+    "Error reading row: [C, Y, G, 12] in field 'dim_3'. Dimension 'dim_3' is frozen.  Cannot add label 'G'."
+    
+
+Again, we get an error with dimension frozen.  This happens when reading the 8th row.
+Dimension 3 was frozen after reading element K, since this dimension cycled from H 
+back to K.  When reaching the 8th row a new element G is seen and indicates that
+something is wrong in the file.
+
+Let's again take a look at what was read:
+
+
+    > pp table    
+    
+    {"A"=>
+      {"X"=>
+        {"K"=>{:data=>"1", :key=>["A", "X", "K"]},
+         "J"=>{:data=>"2", :key=>["A", "X", "J"]}},
+       "Y"=>{"H"=>{:data=>"3", :key=>["A", "Y", "H"]}}},
+     "B"=>
+      {"X"=>
+        {"K"=>{:data=>"5", :key=>["B", "X", "K"]},
+         "J"=>{:data=>"6", :key=>["B", "X", "J"]}},
+       "Y"=>
+        {"H"=>{:data=>"7", :key=>["B", "Y", "H"]},
+         "G"=>{:data=>"8", :key=>["B", "Y", "G"]}}},
+     "C"=>
+      {"X"=>
+        {"K"=>{:data=>"9", :key=>["C", "X", "K"]},
+         "J"=>{:data=>"10", :key=>["C", "X", "J"]}},
+       "Y"=>
+        {"H"=>{:data=>"11", :key=>["C", "Y", "H"]},
+         "G"=>{:data=>"12", :key=>["C", "Y", "G"]}}}}
+    
+
+Bellow we show another CSV file.  Note that there is a missing row in this data.
+Can you quickly see it? Which row is it?
+
+
+    # File missing_data2.csv
+    Dim_1	Dim_2	Dim_3	Data
+    A	X	K	1
+    A	X	J	2
+    A	Y	H	3
+    A	Y	G	4
+    A	Z	F	5
+    A	Z	D	6
+    B	X	K	7
+    B	X	J	8
+    B	Y	H	9
+    B	Z	F	10
+    B	Z	D	11
+    
+
+    reader = Jcsv.reader("missing_data2.csv", format: :map, chunk_size: :all, col_sep: ";",
+                         dimensions: [:dim_1, :dim_2, :dim_3], deep_map: true)
+    table = reader.read[0]
+    
+    "Error reading row: [B, Z, F, 10] in field 'dim_3'. Missing data: next expected label was 'G' but read 'F'."
+    
+
+This last example shows how dimensions can help identify duplicate data.  A set of
+dimensions should be unique, as a key in a database.  If the key is duplicate, an
+error is issued.
 
