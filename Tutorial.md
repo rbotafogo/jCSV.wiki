@@ -2,12 +2,25 @@ Author: Rodrigo Botafogo
 
 ## Introduction
 
-The CSV file format is a common format for data exchange between diverse applications. It
-is widely used; however, supresingly, there aren't that many good libraries for CSV 
-reading and writing.  In Ruby there are a couple of well known libraries to accomplish
-this task.  First, there is the standard Ruby CSV that comes with any Ruby implementation.
-This library according to Smarter CSV (https://github.com/tilo/smarter_csv) has the 
-following limitations: 
+MDArray-jCSV (jCSV for short) is the first and only (as far as I know) multidimensional 
+CSV reader.  Multidimensional? Yes... jCSV can read multidimensional data, also known 
+sometimes as "panel data".
+  
+From Wikipedia: “In statistics and econometrics, the term panel data refers to 
+multi-dimensional data frequently involving measurements over time. Panel data contain 
+observations of multiple phenomena obtained over multiple time periods for the same firms 
+or individuals. In biostatistics, the term longitudinal data is often used instead, 
+wherein a subject or cluster constitutes a panel member or individual in a longitudinal 
+study.”  jCSV makes this definition a bit less strict as it can read observations of 
+multiple phenomena obtained over multiple time periods for multiple firms or individuals.
+
+Other than reading panel data, jCSV is also a very powerful and feature packed CSV 
+reader.  The CSV file format is a common format for data exchange between diverse 
+applications. It is widely used; however, suprisingly, there aren't that many good 
+libraries for CSV reading and writing.  In Ruby there are a couple of well known 
+libraries to accomplish this task.  First, there is the standard Ruby CSV that comes 
+with any Ruby implementation.  This library according to Smarter CSV 
+(https://github.com/tilo/smarter_csv) has the following limitations: 
 
 "Ruby's CSV library's API is pretty old, and it's processing of CSV-files returning 
 Arrays of Arrays feels 'very close to the metal'. The output is not 
@@ -24,57 +37,66 @@ easier to put the date in a simple table.  When reading scientific data, such as
 or multidimensional array, it might also be better to remove headers and informational
 columns and read the actual data as just a plain array.
 
-jCSV was developed to be the "ultimate" CSV reader/writer.  It tries to merge all the good
-features of standard Ruby CSV library, smarter_csv, and other CSV libraries from other 
-languages.  jCSV is based on Super CSV (http://super-csv.github.io/super-csv/index.html), a 
-java CSV library.  According to Super CSV web page its motivation is "for Super CSV is to be 
+jCSV was developed to be the "ultimate" CSV reader (and soon writer).  It tries to 
+merge all the good features of standard Ruby CSV library, smarter_csv, and other CSV 
+libraries from other languages.  jCSV is based on Super CSV 
+(http://super-csv.github.io/super-csv/index.html), a java CSV library.  According to 
+Super CSV web page its motivation is "for Super CSV is to be 
 the foremost, fastest, and most programmer-friendly, free CSV package for Java". jCSV 
-motivation is to add to bring this view to the Ruby world, and since we are in Ruby, make
+motivation is to bring this view to the Ruby world, and since we are in Ruby, make
 it even easier and more programmer-friendly.
-
-Again, from Super CSV website:
-
-"My years in industry dealing with CSV files (among other things ;-), has enabled me to 
-identify a number of limitations with existing CSV packages. These limitations led me to 
-write Super CSV. My main criticism of existing CSV packages is that reading and writing 
-operates on lists of strings. What you really need is the ability to operate on a range of 
-different types of objects. Moreover, you often need to restrict input/output data with 
-constraints such as minimum and maximum sizes, or numeric ranges. Or maybe you are reading 
-image names, and want to ensure you do not read names contain the characters ":", " ", "/", 
-"^", "%".
-
-Super CSV deals with all these and many other issues. And should you have a constraint not 
-readily expressible in the package, new cell processors can easily be constructed. Furthermore, 
-you don't want to "CSV encode" strings you write. If they happen to contain characters that 
-needs escaping, then the CSV package should take care of this automatically!
-
-The underlying implementation of Super CSV has been written in an extensible fashion, hence 
-new readers/writers and cell processors can easily be supported. The inversion of control 
-implementation pattern has been enforced, eradicating long-lived mistakes such as using 
-filenames as arguments rather than Reader and Writer objects. Design patterns such as chain 
-of responsibility and the null object pattern can also be found in the code. Feel free to 
-have a look!"
 
 jCSV reading features are:
 
 
-  * Reads data as lists (Array of Arrays)
-  * Reads data as hashes
-  * Reads multidimensional data to lists or hashes
-  * Filter cells when reading to the proper format.  Predefined filters are: parse_big_decimal, 
-  parse_bool, parse_char, parse_date, parse_double, parse_enum, parse_int, parse_long, collector,
-  convert_null_to, hash_mapper, optional, str_replace, token, trim, truncate, d_min_max, 
-  equals, forbid_sub_str, is_element_of, is_included_in, l_min_max, not_null, 
-  require_hash_code, require_sub_str, str_len, str_min_max, str_not_null_or_empty, 
-  str_req_ex, unique, unique_hash_code, parse_date_time, parse_date_time_zone, 
-  parse_duration, parse_interval, parse_local_date, parse_local_date_time, 
-  parse_local_time, parse_period
+  * Reads data as lists (Array of Arrays);
+  * Reads data as maps (Array of hashes);
+  * Reads multidimensional (panel) data to lists or hashes;
+  * Reads multidimensional data to vectors, i.e., a multidimensional array (MDArray);  
+  * When reading panel data, use dimensions as keys, allowing random access to any row 
+  in the data by use of the key.  For instance, if first_name, last_name are 
+  dimensions, then one can access data by doing data[“John.Smith”];
+  * Read panel data with the ‘critbit’ reader which automagically sorts keys and allows 
+  for prefix retrieval of data, i.e., doing data.each(“D”) { } will retrieve 
+  all names starting with “D” and give it to the block;
+  * When reading panel data, organize data as maps of maps (deep_map);
+  * Able to read files with headers or no-headers;
+  * When the file has no-headers, allow the user to provide headers so that reading can 
+  be done either as array of arrays, array of hashes, or multidimensional with keys;
+  * Able to process large CSV-files;
+  * Able to chunk the input from the CSV file to avoid loading the whole CSV file into memory;
+  * Able to treat the file as an enumerator, so that reading more data can be done at 
+  any time during the script execution, it can be stopped and restarted at any time;
+  * Able to pass a block to the read method, so data from the CSV file can be directly 
+  processed (e.g. Resque.enqueue )
+  * Allows a bit more flexible input format, where comments are possible, and col_sep, 
+  row_sep can be set to any character sequence, including control characters;
+  * Able to re-map CSV "column names" to Hash-keys of your choice (normalization);
+  * Able to ignore "columns" in the input (delete columns);
+  * Able to change columns´ order, when reading to an Array of Arrays;
+  * Provide dozens of filters/validators for the data;
+  * Filters can be chained allowing for complex data manipulation.  For instance, 
+  suppose one column can have empty values or dollar values.  If it is a dollar values, 
+  then it should be a float.  Consider that the data is stored using a Brazilian 
+  locale format, i.e., decimal separator is ‘,’ and grouping is ‘.’ (the reverse of 
+  US locale).  Suppose also that the value should be in the range of US$ 1.000,00 and 
+  US$ 2.000,00 and finally suppose that we actually want to see this data not as 
+  dollar amounts but as Brazilian Reais, converted with the day´s current rate.  
+  Then this sequence of filters should do it:
+  
+
+    Jcsv.optional >> Jcsv.float(locale: Brazil) >> Jcsv.in_range(1000, 2000) >> 
+    Jcsv.dynamic { |value| rate * value }
+    
+
+  * Date can be parsed by any of Ruby DateTime formats: httpdate, iso8601, jd, etc.;
+  * Can filter data by any of the Ruby String methods: :[], :reverse, :gsub, :prepend, etc.
   
 
 ## Reading as Lists
 
-In this section we will read the following 'customer.csv' file.  Some things should be observed in the records
-of this data:
+In this section we will read the following 'customer.csv' file.  Some things 
+should be observed in the records of this data:
 
 
   * It has a header;
@@ -88,12 +110,15 @@ of this data:
     1,John,Dunbar,13/06/1945,"1600 Amphitheatre Parkway
     Mountain View, CA 94043
     United States",,,"""May the Force be with you."" - Star Wars",jdunbar@gmail.com,0
+    
     2,Bob,Down,25/02/1919,"1601 Willow Rd.
     Menlo Park, CA 94025
     United States",Y,0,"""Frankly, my dear, I don't give a damn."" - Gone With The Wind",bobdown@hotmail.com,123456
+    
     3,Alice,Wunderland,08/08/1985,"One Microsoft Way
     Redmond, WA 98052-6399
     United States",Y,0,"""Play it, Sam. Play ""As Time Goes By."""" - Casablanca",throughthelookingglass@yahoo.com,2255887799
+    
     4,Bill,Jobs,10/07/1973,"2701 San Tomas Expressway
     Santa Clara, CA 95050
     United States",Y,3,"""You've got to ask yourself one question: ""Do I feel lucky?"" Well, do ya, punk?"" - Dirty Harry",billy34@hotmail.com,36
@@ -101,15 +126,17 @@ of this data:
 
 ### Simple Interface
 
-The simplest way of reading a csv file is as a list or an array of arrays. Reading in this way is a simple
-call to Jcsv.reader with the filename, in this case the file is called 'customer.csv'. In the next
+The simplest way of reading a csv file is as a list or an array of arrays. 
+Reading in this way is a simple call to Jcsv.reader with the filename, in 
+this case the file is called 'customer.csv'. In the next
 examples we will parse a CSV file and show all the features and options that can be 
-applied for changing the parsing.  The file we are reading has headers.  Headers are converted from string 
-to symbol.
+applied for changing the parsing.  The file we are reading has headers.  
+Headers are converted from string to symbol.
+
 
 
     require 'jcsv'
-    require 'pp'
+    require 'pp'   # only needed for pretty printing
     
     # Create a new reader by passing the filename to be parsed
     reader = Jcsv.reader("../data/customer.csv")
@@ -122,7 +149,8 @@ When reading a file with headers, the 'headers' instance variable from reader ha
 headers read from the file.  Headers are converted to symbols:
 
 
-    > p reader.headers    
+    > p reader.headers
+    
     
     [:customer_no, :first_name, :last_name, :birth_date, :mailing_address, :married, :number_of_kids, :favourite_quote, :email, :loyalty_points]
     
@@ -134,7 +162,8 @@ arrays and each line is an array.
 
     > content.each do |row|
     +   p row
-    + end    
+    + end
+    
     
     ["1", "John", "Dunbar", "13/06/1945", "1600 Amphitheatre Parkway\nMountain View, CA 94043\nUnited States", nil, nil, "\"May the Force be with you.\" - Star Wars", "jdunbar@gmail.com", "0"]
     ["2", "Bob", "Down", "25/02/1919", "1601 Willow Rd.\nMenlo Park, CA 94025\nUnited States", "Y", "0", "\"Frankly, my dear, I don't give a damn.\" - Gone With The Wind", "bobdown@hotmail.com", "123456"]
@@ -144,21 +173,25 @@ arrays and each line is an array.
 
 ### Strings as Keys
 
-We will now see many of the options for reading files.  Options are passed to method reader.
-First 'strings_as_key' when true will not convert headers to symbol. Note also, that we can read the
-headers without reading the rest of the file:
+Options can be passed to method reader, changing the behavior of the reader. 
+'strings_as_key' when true will not convert headers to symbol. Note also, 
+that headers are read imediately by method reader without the need to call any other
+methods:
 
 
     > reader = Jcsv.reader("../data/customer.csv", strings_as_keys: true)
-    + p reader.headers    
+    + p reader.headers
+    
     
     ["customerNo", "firstName", "lastName", "birthDate", "mailingAddress", "married", "numberOfKids", "favouriteQuote", "email", "loyaltyPoints"]
     
 
 ### Processing with a Block
 
-One very interesting feature of Ruby CSV libraries is the ability to give a block to the parser and
-process the data as it is being read. In jCSV this can also be accomplished:
+One very interesting feature of Ruby CSV libraries is the ability to give a block 
+to the parser and process the data as it is being read. In jCSV this can also be 
+accomplished:
+
 
 
     # read lines and pass them to a block for processing. The block receives line_no (last line 
@@ -242,17 +275,22 @@ an empty field for 'married' and 'number of kids".  So, we should expect this re
 
 
     > parser = Jcsv.reader("../data/customer.csv", default_filter: Jcsv.not_nil)
-    + parser.read    
+    + parser.read
     
-    Value is nil
+    
+    Jcsv::ConstraintViolation: Empty value found:
+    {lineNo=4, rowNo=2, columnNo=6, rowSource=[1, John, Dunbar, 13/06/1945, 1600 Amphitheatre Parkway
+    Mountain View, CA 94043
+    United States, null, null, "May the Force be with you." - Star Wars, jdunbar@gmail.com, 0]}
     
 
 As we can see, this parsing dies on record number 2 with a Constraint violation, since we have 
-a default filter of not_nil and in this record two fields are nil.  In order to properly 
-handle this issue, we will add filters to our parser.  First we make :numberofkids 
-and :married as optional; however, if this field is filled, then :numberofkids should be and 
+a default filter of not_nil and in this record two fields are nil (empty).  In order to properly 
+handle this issue, we will add filters to our parser.  First we make :number_of_kids 
+and :married as optional; however, if this field is filled, then :number_of_kids should be and 
 integer and :married should be a boolean.  In order to add this filters, we chain them 
-with: Jcsv.optional(Jcsv.int) and Jcsv.optional(Jcsv.bool):
+with: Jcsv.optional >> Jcsv.int and Jcsv.optional >> Jcsv.bool:
+
 
 
     parser = Jcsv.reader("../data/customer.csv", default_filter: Jcsv.not_nil)
@@ -266,19 +304,30 @@ with: Jcsv.optional(Jcsv.int) and Jcsv.optional(Jcsv.bool):
     content = parser.read
     
 
-Let's take a look at the second record.  We can see that :customerno is an integer, in this 
-case 2, since we have selected the second record, :married is now true and the number of kids 
+Let's take a look at the second record.  We can see that :customer_no is an integer, in this 
+case 2, since we have selected the second record, :married is now true and the :number_of_kids 
 is the integer 0.
 
 
-    > p content[1]    
+    > pp content[1]
     
-    [2, "Bob", "Down", #<DateTime: 1919-02-25T00:00:00+00:00 ((2422015j,0s,0n),+0s,2299161j)>, "1601 Willow Rd.\nMenlo Park, CA 94025\nUnited States", true, 0, "\"Frankly, my dear, I don't give a damn.\" - Gone With The Wind", "bobdown@hotmail.com", "123456"]
+    
+    [2,
+     "Bob",
+     "Down",
+     #<DateTime: 1919-02-25T00:00:00+00:00 ((2422015j,0s,0n),+0s,2299161j)>,
+     "1601 Willow Rd.\nMenlo Park, CA 94025\nUnited States",
+     true,
+     0,
+     "\"Frankly, my dear, I don't give a damn.\" - Gone With The Wind",
+     "bobdown@hotmail.com",
+     "123456"]
     
 
 ### Chunking
 
-As with super_csv, jCSV also supports data chunking, by passing as argumento the chunk_size.
+As with super_csv, jCSV also supports data chunking, by passing as argument the chunk_size.
+
 
 
     # Read chunks of the file.  In this case, we are breaking the file in chunks of 2
@@ -292,7 +341,8 @@ As with super_csv, jCSV also supports data chunking, by passing as argumento the
     content = reader.read
     
 
-    > pp content[0]    
+    > pp content[0]
+    
     
     [[1,
       "John",
@@ -324,7 +374,8 @@ size 1, since there are no more records after that.  When reading chunks, in the
  'line_no' and 'row_no' are the last line and row read respectively.
 
 
-    # Read chunks of the file.  In this case, we are breaking the file in chunks of 2
+
+    # Read chunks of the file.  In this case, we are breaking the file in chunks of 3
     reader = Jcsv.reader("../data/customer.csv", chunk_size: 3)
     
     # Add filters, so that we get 'objects' instead of strings for filtered fields
@@ -337,7 +388,8 @@ size 1, since there are no more records after that.  When reading chunks, in the
     +   puts "line number: #{line_no}, row number: #{row_no}"
     +   pp chunk
     +   puts
-    + end    
+    + end
+    
     
     line number: 10, row number: 4
     [[1,
@@ -393,6 +445,7 @@ we will show an example of partially reading a CSV file.  In order to get an enu
 the reader we call method each without any blocks:
 
 
+
     reader = Jcsv.reader("../data/customer.csv", chunk_size: 2)
     
     # Add filters, so that we get 'objects' instead of strings for filtered fields
@@ -411,7 +464,8 @@ The 'chunk' variable above is an array with the following elements: line_no, row
 and headers.  In this example, at this point we have read only two records.
 
 
-    > pp chunk    
+    > pp chunk
+    
     
     [7,
      3,
@@ -450,16 +504,53 @@ and headers.  In this example, at this point we have read only two records.
 In order to read the other two records we need to call method 'next' again:
 
 
-    > p enum.next    
+    > pp enum.next
     
-    [13, 5, [[3, "Alice", "Wunderland", "08/08/1985", "One Microsoft Way\nRedmond, WA 98052-6399\nUnited States", true, 0, "\"Play it, Sam. Play \"As Time Goes By.\"\" - Casablanca", "throughthelookingglass@yahoo.com", "2255887799"], [4, "Bill", "Jobs", "10/07/1973", "2701 San Tomas Expressway\nSanta Clara, CA 95050\nUnited States", true, 3, "\"You've got to ask yourself one question: \"Do I feel lucky?\" Well, do ya, punk?\" - Dirty Harry", "billy34@hotmail.com", "36"]], [:customer_no, :first_name, :last_name, :birth_date, :mailing_address, :married, :number_of_kids, :favourite_quote, :email, :loyalty_points]]
+    
+    [13,
+     5,
+     [[3,
+       "Alice",
+       "Wunderland",
+       "08/08/1985",
+       "One Microsoft Way\nRedmond, WA 98052-6399\nUnited States",
+       true,
+       0,
+       "\"Play it, Sam. Play \"As Time Goes By.\"\" - Casablanca",
+       "throughthelookingglass@yahoo.com",
+       "2255887799"],
+      [4,
+       "Bill",
+       "Jobs",
+       "10/07/1973",
+       "2701 San Tomas Expressway\nSanta Clara, CA 95050\nUnited States",
+       true,
+       3,
+       "\"You've got to ask yourself one question: \"Do I feel lucky?\" Well, do ya, punk?\" - Dirty Harry",
+       "billy34@hotmail.com",
+       "36"]],
+     [:customer_no,
+      :first_name,
+      :last_name,
+      :birth_date,
+      :mailing_address,
+      :married,
+      :number_of_kids,
+      :favourite_quote,
+      :email,
+      :loyalty_points]]
     
 
 We now write a small script that will look for a record that has "Bob" on the :firstname.  
 When this happens, the script terminates and no more reading needs to be done.  For large 
-CSV files, breaking reading when the required data is read is a very useful feature. Remember
-that row is an array with line_no, row_no, row data, and headers. So, to get :firstname
-we need to read row[2][1].
+CSV files, breaking reading when the required data is read is a very useful feature. Note
+that we could do the same thing using a block and breaking out of the block; however, using
+enumerator is more flexible than blocks as we could read part of the file, do some 
+processing, wait for user input, and then continue reading.
+
+Remember that row is an array with line_no, row_no, row data, and headers. So, to get 
+:firstname we need to read row[2][1].  
+
 
 
     reader = Jcsv.reader("../data/customer.csv")
@@ -484,22 +575,25 @@ we need to read row[2][1].
 
 Sometimes, a CSV file contains columns that are of no interest, and thus, reading them just
 consumes memory without any benefit.  jCSV allows skipping such columns, by defining a 
-mapping.  Bellow an example where the columns :customerno, :mailingaddress and
-:favouritequote are not read:
+mapping.  Bellow an example where the columns :customer_no, :mailing_address and
+:favourite_quote are not read:
+
 
 
     reader = Jcsv.reader("../data/customer.csv")
     
     # Add mapping.  When column is mapped to false, it will not be retrieved from the
     # file, improving time and speed efficiency
-    reader.mapping = {:customerno => false, :mailingaddress => false, :favouritequote => false}
+    reader.mapping = {:customer_no => false, :mailing_address => false, 
+                      :favourite_quote => false}
     
 
 Note that the headers in the block do not show any of the removed columns, although the
 reader.headers still has all headers.
 
 
-    > p reader.headers    
+    > p reader.headers
+    
     
     [:customer_no, :first_name, :last_name, :birth_date, :mailing_address, :married, :number_of_kids, :favourite_quote, :email, :loyalty_points]
     
@@ -507,22 +601,24 @@ reader.headers still has all headers.
     > reader.read do |line_no, row_no, row, headers|
     +   p headers
     +   p row
-    + end    
+    + end
     
-    [:customer_no, :first_name, :last_name, :birth_date, :mailing_address, :married, :number_of_kids, :favourite_quote, :email, :loyalty_points]
-    ["1", "John", "Dunbar", "13/06/1945", "1600 Amphitheatre Parkway\nMountain View, CA 94043\nUnited States", nil, nil, "\"May the Force be with you.\" - Star Wars", "jdunbar@gmail.com", "0"]
-    [:customer_no, :first_name, :last_name, :birth_date, :mailing_address, :married, :number_of_kids, :favourite_quote, :email, :loyalty_points]
-    ["2", "Bob", "Down", "25/02/1919", "1601 Willow Rd.\nMenlo Park, CA 94025\nUnited States", "Y", "0", "\"Frankly, my dear, I don't give a damn.\" - Gone With The Wind", "bobdown@hotmail.com", "123456"]
-    [:customer_no, :first_name, :last_name, :birth_date, :mailing_address, :married, :number_of_kids, :favourite_quote, :email, :loyalty_points]
-    ["3", "Alice", "Wunderland", "08/08/1985", "One Microsoft Way\nRedmond, WA 98052-6399\nUnited States", "Y", "0", "\"Play it, Sam. Play \"As Time Goes By.\"\" - Casablanca", "throughthelookingglass@yahoo.com", "2255887799"]
-    [:customer_no, :first_name, :last_name, :birth_date, :mailing_address, :married, :number_of_kids, :favourite_quote, :email, :loyalty_points]
-    ["4", "Bill", "Jobs", "10/07/1973", "2701 San Tomas Expressway\nSanta Clara, CA 95050\nUnited States", "Y", "3", "\"You've got to ask yourself one question: \"Do I feel lucky?\" Well, do ya, punk?\" - Dirty Harry", "billy34@hotmail.com", "36"]
+    
+    [:first_name, :last_name, :birth_date, :married, :number_of_kids, :email, :loyalty_points]
+    ["John", "Dunbar", "13/06/1945", nil, nil, "jdunbar@gmail.com", "0"]
+    [:first_name, :last_name, :birth_date, :married, :number_of_kids, :email, :loyalty_points]
+    ["Bob", "Down", "25/02/1919", "Y", "0", "bobdown@hotmail.com", "123456"]
+    [:first_name, :last_name, :birth_date, :married, :number_of_kids, :email, :loyalty_points]
+    ["Alice", "Wunderland", "08/08/1985", "Y", "0", "throughthelookingglass@yahoo.com", "2255887799"]
+    [:first_name, :last_name, :birth_date, :married, :number_of_kids, :email, :loyalty_points]
+    ["Bill", "Jobs", "10/07/1973", "Y", "3", "billy34@hotmail.com", "36"]
     
 
 ### Column Reordering
 
 jCSV also allows for reordering the columns of the CSV file.  This is also done through a
 mapping:
+
 
 
     reader = Jcsv.reader("../data/customer.csv")
@@ -532,10 +628,10 @@ mapping:
                       :married => Jcsv.optional >> Jcsv.bool,
                       :customer_no => Jcsv.int}
     
-    # Mapping allows reordering of columns.  In this example, column 0 (:customerno)
-    # in the csv file will be loaded in position 2 (3rd column); column 1 (:firstname)
+    # Mapping allows reordering of columns.  In this example, column 0 (:customer_no)
+    # in the csv file will be loaded in position 2 (3rd column); column 1 (:first_name)
     # in the csv file will be loaded in position 0 (1st column); column 2 on the csv file
-    # will not be loaded (false); column 4 (:birthdate) will be loaded on position 3,
+    # will not be loaded (false); column 4 (:birth_date) will be loaded on position 3,
     # and so on.
     # When reordering columns, care should be taken to get the mapping right or unexpected
     # behaviour could result.
@@ -548,7 +644,8 @@ mapping:
     > reader.read do |line_no, row_no, row, headers|
     +   p headers
     +   p row
-    + end    
+    + end
+    
     
     [:first_name, :email, :customer_no, :birth_date, :loyalty_points]
     ["John", "jdunbar@gmail.com", 1, "13/06/1945", "0"]
@@ -567,22 +664,70 @@ an array of arrays.  Reading to map is very easy and only requires passing one a
 'format: :map'.
 
 
+
     reader = Jcsv.reader("../data/customer.csv", format: :map)
     
     # map is an array of hashes
     map = reader.read
+    pp map
+    [{:customer_no=>"1",
+      :first_name=>"John",
+      :last_name=>"Dunbar",
+      :birth_date=>"13/06/1945",
+      :mailing_address=>
+       "1600 Amphitheatre Parkway\nMountain View, CA 94043\nUnited States",
+      :married=>nil,
+      :number_of_kids=>nil,
+      :favourite_quote=>"\"May the Force be with you.\" - Star Wars",
+      :email=>"jdunbar@gmail.com",
+      :loyalty_points=>"0"},
+     {:customer_no=>"2",
+      :first_name=>"Bob",
+      :last_name=>"Down",
+      :birth_date=>"25/02/1919",
+      :mailing_address=>"1601 Willow Rd.\nMenlo Park, CA 94025\nUnited States",
+      :married=>"Y",
+      :number_of_kids=>"0",
+      :favourite_quote=>
+       "\"Frankly, my dear, I don't give a damn.\" - Gone With The Wind",
+      :email=>"bobdown@hotmail.com",
+      :loyalty_points=>"123456"},
+     {:customer_no=>"3",
+      :first_name=>"Alice",
+      :last_name=>"Wunderland",
+      :birth_date=>"08/08/1985",
+      :mailing_address=>"One Microsoft Way\nRedmond, WA 98052-6399\nUnited States",
+      :married=>"Y",
+      :number_of_kids=>"0",
+      :favourite_quote=>"\"Play it, Sam. Play \"As Time Goes By.\"\" - Casablanca",
+      :email=>"throughthelookingglass@yahoo.com",
+      :loyalty_points=>"2255887799"},
+     {:customer_no=>"4",
+      :first_name=>"Bill",
+      :last_name=>"Jobs",
+      :birth_date=>"10/07/1973",
+      :mailing_address=>
+       "2701 San Tomas Expressway\nSanta Clara, CA 95050\nUnited States",
+      :married=>"Y",
+      :number_of_kids=>"3",
+      :favourite_quote=>
+       "\"You've got to ask yourself one question: \"Do I feel lucky?\" Well, do ya, punk?\" - Dirty Harry",
+      :email=>"billy34@hotmail.com",
+      :loyalty_points=>"36"}]
     
 
 In order to get the :loyalty_points for the second customer we do:
 
 
-    > p map[1][:loyalty_points]    
+    > p map[1][:loyalty_points]
+    
     
     "123456"
     
 
 Reading to maps support most of the same arguments as reading to lists.  Bellow we read
 with chunk_size 2, and strings as key:
+
 
 
     reader = Jcsv.reader("../data/customer.csv", format: :map, chunk_size: 2, 
@@ -594,7 +739,8 @@ With chunk_size 2, we have in variable map two chunks, each of size 2.  Let's ta
 at the first element of the second chunk, i.e., the third row of data:
 
 
-    > pp map[1][0]    
+    > pp map[1][0]
+    
     
     {"customerNo"=>"3",
      "firstName"=>"Alice",
@@ -609,11 +755,18 @@ at the first element of the second chunk, i.e., the third row of data:
     
 
 Filters and mappings are also supported for maps.  Note that we introduce some new filters:
-Jcsv.long and Jcsv.date.  We also show how to rename columns by using a mapping, for instance,
-we want column :numberofkids to be mapped to :numero_criancas which is the same label but in
-portuguese.  Note also that we map :loyaltypoints to the string with white spaces 
-"pontos fielidade".  Finally, columns :customerno, :mailingaddress and :favouritequote are
-also droped.
+Jcsv.long and Jcsv.date.  jCSV support filters Jcsv.int, Jcsv.long and Jcsv.double although 
+'int', 'long' and 'double' are not Ruby types.  jCSV also support filters Jcsv.float and 
+Jcsv.fixnum.  A Jcsv.int filter will convert the data to a fixnum but it will raise and 
+exception if the size of the int is larger that a Java int.  The same happens with Jcsv.long, 
+and Jcsv.double.
+
+We also show how to rename columns by using a mapping, for instance,
+we want column :number_of_kids to be mapped to :numero_criancas which is the same label but in
+portuguese.  Note also that we map :loyalty_points to the string with white spaces 
+"pontos fielidade".  Finally, columns :customer_no, :mailing_address and :favourite_quote are
+droped.
+
 
 
     # type is :map. Rows are hashes. Set the default filter to not_nil. That is, all
@@ -676,6 +829,7 @@ also droped.
 Reading as map also supports reading as enumerator:
 
 
+
     reader = Jcsv.reader("../data/customer.csv", chunk_size: 2, format: :map)
     
     # Add filters, so that we get 'objects' instead of strings for filtered fields
@@ -687,7 +841,8 @@ Reading as map also supports reading as enumerator:
     chunk = enum.next
     
 
-    > pp chunk[2][1]    
+    > pp chunk[2][1]
+    
     
     {:customer_no=>"2",
      :first_name=>"Bob",
@@ -722,10 +877,9 @@ The following excerpt shows data from an experiment in which patients with epile
 given either a placebo or Progabide to check the effect of this medicament in their 
 seizure rate during a four week treatment period (data from R). 
 
-Clearly, treatment is a 
-dimension in this data, as a patient is either given a placebo or Progabide. The patient id
-(first column) can also be considered a dimension. In this experiment there were 59 patients,
-during a 4 week period, thus this dataset has 236 rows.
+Clearly, treatment is a dimension in this data, as a patient is either given a placebo 
+or Progabide. The patient id (first column) can also be considered a dimension. In this 
+experiment there were 59 patients, during a 4 week period, thus this dataset has 236 rows.
 
 
     "patient","treatment","base","age","seizure.rate","period","subject"
@@ -745,6 +899,7 @@ it.  Four dimensions are set for this dataset: patient, subject, treatment and p
 will be read as an array of maps:
 
 
+
     reader = Jcsv.reader("../data/epilepsy.csv", format: :map, 
                          dimensions: [:patient, :subject, :treatment, :period])
     treatment = reader.read
@@ -752,7 +907,8 @@ will be read as an array of maps:
 
     > treatment.first(5).each do |row|
     +   pp row
-    + end    
+    + end
+    
     
     ["1.1.placebo.1", {:base=>"11", :age=>"31", :"seizure.rate"=>"5"}]
     ["110.1.placebo.2", {:base=>"11", :age=>"31", :"seizure.rate"=>"3"}]
@@ -761,17 +917,111 @@ will be read as an array of maps:
     ["2.2.placebo.1", {:base=>"11", :age=>"30", :"seizure.rate"=>"3"}]
     
 
-Observe that the :key hashkey has an array with all the element's dimensions and the other
-columns are still processed as in a regular map reader.  At this point it might not be
-clear what the benefit of dimensions are, but let's move a little bit forward.
+Observe that each row has a 'key' composed of all the dimensions concatenated 
+with '.' and the other columns are still processed as in a regular map reader.
+Note that dimensions allows retrieval of rows by keys:  
+
+
+    > p treatment["112.1.placebo.3"]
+    + p treatment["481.48.Progabide.2"]
+    
+    
+    {:base=>"11", :age=>"31", :"seizure.rate"=>"3"}
+    {:base=>"11", :age=>"25", :"seizure.rate"=>"1"}
+    
+
+Dimensions' elements can be accessed by accessing reader's 'dimensions' instance
+variable and getting the labels variable.  We will not show dimensions label's 
+for :patient and :subject as those are large sets.
+
+
+    > pp reader.dimensions[:treatment].labels
+    + pp reader.dimensions[:period].labels
+    
+    
+    {"placebo"=>0, "Progabide"=>1}
+    {"1"=>0, "2"=>1, "3"=>2, "4"=>3}
+    
+
+It is also important to note that the dimensions we have defined on the 
+epilepsy data are not ideal since :patient is actually dimensions by itself and
+:subject is numbered from 1 to 59; it would be better if subjects were numbered
+as first, second, third, etc. receiving placebo, then first, second, third, etc.
+receiving Progabide.  If this was the case, then we would know how to retrieve
+a patient's data.  For instance we could get treatment['placebo.4.1'] would be
+the first week of the fourth patient taking placebo. 
+
+Let's now take a look a balanced panel data from Wikipedia 
+(https://en.wikipedia.org/wiki/Panel_data)
+
+
+    person,year,income,age,sex
+    1,2001,1300,27,1
+    1,2002,1600,28,1
+    1,2003,2000,29,1
+    2,2001,2000,38,2
+    2,2002,2300,39,2
+    2,2003,2400,40,2
+    
+
+We observe that person and year are dimensions of the data and income, age and sex are
+actual data.  Next we show an unbalaced panel data:
+
+
+    person,year,income,age,sex
+    1,2001,1600,23,1
+    1,2002,1500,24,1
+    2,2001,1900,41,2
+    2,2002,2000,42,2
+    2,2003,2100,43,2
+    3,2002,3300,34,1
+    
+
+We can read both the balanced and the unbalanced panel data without any problem:
+
+
+
+    reader = Jcsv.reader("../data/balanced_panel.csv", format: :map, 
+                         dimensions: [:person, :year])
+    bp = reader.read
+    pp bp
+    {"1.2001"=>{:income=>"1300", :age=>"27", :sex=>"1"},
+     "1.2002"=>{:income=>"1600", :age=>"28", :sex=>"1"},
+     "1.2003"=>{:income=>"2000", :age=>"29", :sex=>"1"},
+     "2.2001"=>{:income=>"2000", :age=>"38", :sex=>"2"},
+     "2.2002"=>{:income=>"2300", :age=>"39", :sex=>"2"},
+     "2.2003"=>{:income=>"2400", :age=>"40", :sex=>"2"}}
+    
+
+
+    reader = Jcsv.reader("../data/unbalanced_panel.csv", format: :map, 
+                         dimensions: [:person, :year])
+    bp = reader.read
+    pp bp
+    Warning reading row: [2, 2003, 2100, 43, 2] in field 'year'. Dimension 'year' is frozen.  Cannot add label '2003'.
+    {"1.2001"=>{:income=>"1600", :age=>"23", :sex=>"1"},
+     "1.2002"=>{:income=>"1500", :age=>"24", :sex=>"1"},
+     "2.2001"=>{:income=>"1900", :age=>"41", :sex=>"2"},
+     "2.2002"=>{:income=>"2000", :age=>"42", :sex=>"2"},
+     "2.2003"=>{:income=>"2100", :age=>"43", :sex=>"2"},
+     "3.2002"=>{:income=>"3300", :age=>"34", :sex=>"1"}}
+    
+
+Note that in the last example, we got a 'warning' saying that dimension 'year' is frozen.
+We will talk more about frozen dimensions in a later section of this document. 
+Although we got a warning, reading proceeded without any problem.
 
 
 ### Deep Map
 
-In the next
-example we will add some new directives to the reader: chunk_size :all and deep_map true.
-The patient field will be ignored, since this is redundant information that can be
-obtained from the subject: 
+As we've seen on the previous section, dimensions help us access data by keys; however,
+if we wanted to see all the data from patients taking 'Progabide', we would probably have
+to look at our dimensions and write a loop to get the desired data.
+
+jCSV provides another way of reading the data the helps with this problem: deep_map.
+Bellow we read the epilepsy data seting deep_map to true and chunk_size to :all.
+When chunk_size is :all, the whole data file is read in one large chunk.
+
 
 
     reader = Jcsv.reader("../data/epilepsy.csv", format: :map, chunk_size: :all,
@@ -786,23 +1036,24 @@ obtained from the subject:
 
 First let's understand the directive chunk_size :all: this indicates that the file 
 should be read in one large chunk.  When reading chunks, each chunk is an array, of
-arrays of the given chunk size.  When reading chunk_size all, the returned data
+arrays of the given chunk size.  When reading chunk_size :all, the returned data
 is in an array that has an array with all row, this is why we have treatment 
 above to be reader.read[0].
 
-The attentive reader might ask: "why do we need chunc_size :all, since when no
-chunk size is given the whole file is read anyway?".  This has to do with the
-directive deep_map true.  When deep_map is used, the first dimension's elements 
-are keys to the second dimensions element's and so on.  In order to be able to
-make deep maps chunks of data need to be read.  
+The attentive reader might ask: "why do we need chunk_size :all, since when no
+chunk size is given the whole file is read anyway?".  When no chunk_size is 
+given, the data is read one line at a time and the reader has "no memory" of
+what was read previously.  With chunk_size :all all the data is part of one 
+large dataset and this allows the construction of deep maps.
 
 The treatment variable above is a hash that has two entries: 'placebo' and 
-'Progabide'.  The placebo entry has as entries the elements from the second 
+'Progabide'.  The placebo entry has, as entries, the elements from the second 
 dimension, which is subject.  So treatment["placebo"]["1"] shows the data
 for all four periods os treatment for subject "1".
 
 
-    > pp treatment["placebo"]["1"]    
+    > pp treatment["placebo"]["1"]
+    
     
     {"1"=>{:base=>"11", :age=>"31", :"seizure.rate"=>"5"},
      "2"=>{:base=>"11", :age=>"31", :"seizure.rate"=>"3"},
@@ -810,48 +1061,26 @@ for all four periods os treatment for subject "1".
      "4"=>{:base=>"11", :age=>"31", :"seizure.rate"=>"3"}}
     
 
+If we wanted to get all patient's data that took 'Progabide' then 
+treatment['Progabide'] would do the trick. We will not print it as 
+this a rather large output.
+
 As we can see, on the first period, subject "1" had base = "11", age = "31", 
 seizure.rate = "5".  On the second period it's seizure.rate was "3".  We can
 get this from our treatment variable with:
 
 
-    > p treatment["placebo"]["1"]["2"][:"seizure.rate"]    
+    > p treatment["placebo"]["1"]["2"][:"seizure.rate"]
+    
     
     "3"
     
 
-Let's take a look at another entry: a subject 38 that uses Progabide.  One aspect to be
-noted in the subject's dimensions on is that it would be better for subjects to be 
-numbered 1, 2, 3, etc. for treatment with 'placebo' and also, 1, 2, 3, etc. for treatment
-with 'Progabide'.  If this were the case then the first patient treated with placebo 
-would be accessed with 'treatment["placebo"]["1"]' and the first patient treated with
-Progabide would be accessed with 'treatment["Progabide"]["1"]'.  In the current 
-forms, we need to know that patient "38" was treated with Progabide. 
-
-
-    > pp treatment["Progabide"]["38"]    
-    
-    {"1"=>{:base=>"67", :age=>"20", :"seizure.rate"=>"3"},
-     "2"=>{:base=>"67", :age=>"20", :"seizure.rate"=>"7"},
-     "3"=>{:base=>"67", :age=>"20", :"seizure.rate"=>"7"},
-     "4"=>{:base=>"67", :age=>"20", :"seizure.rate"=>"7"}}
-    
-
-Dimensions' elements can be accessed by accessing reader's 'dimensions' instance
-variable and getting the labels:
-
-
-    > pp reader.dimensions[:treatment].labels
-    + pp reader.dimensions[:period].labels    
-    
-    {"placebo"=>0, "Progabide"=>1}
-    {"1"=>0, "2"=>1, "3"=>2, "4"=>3}
-    
-
 ### Dimensions Ordering
 
-Dimensions should be read from slowest to fast changing in the file.  The example bellow
-shows a CSV file and the proper way of organizing dimensions:
+jCSV assumes that dimensions should be organized from slowest to fast changing 
+in the file.  The example bellow shows a CSV file and the proper way of organizing 
+dimensions.  Note that Dim 1 is the slowest to change, then Dim 2 and finally Dim3:
 
 
     # File GoodOrder.csv
@@ -870,13 +1099,16 @@ shows a CSV file and the proper way of organizing dimensions:
     C	Y	G	12
     
 
-    reader = Jcsv.reader("../data/GoodOrder.csv", format: :map, chunk_size: :all, col_sep: ";",
-                         dimensions: [:dim_1, :dim_2, :dim_3], deep_map: true)
+
+    reader = Jcsv.reader("../data/GoodOrder.csv", format: :map, chunk_size: :all, 
+                         col_sep: ";", dimensions: [:dim_1, :dim_2, :dim_3],
+                         deep_map: true)
     
     table = reader.read[0]
     
 
-    > pp table    
+    > pp table
+    
     
     {"A"=>
       {"X"=>{"K"=>{:data=>"1"}, "J"=>{:data=>"2"}},
@@ -889,7 +1121,12 @@ shows a CSV file and the proper way of organizing dimensions:
        "Y"=>{"H"=>{:data=>"11"}, "G"=>{:data=>"12"}}}}
     
 
-Changing the order of reading dimensions will generate errors:
+Note that we can input the dimensions in any order in the dimension directive.  In the
+next example, we have dim_2 as the first dimension.  If dim_2 were the slowest 
+changing dimension, then this would be the "right" way of writing the dimensions
+directive.  Note, however, that since dim_2 is not the slowest changing dimensions
+when reading this file we will get some warnings:
+
 
 
     reader = Jcsv.reader("../data/GoodOrder.csv", format: :map, chunk_size: :all, col_sep: ";",
@@ -912,8 +1149,10 @@ it are also frozen.  In this case, dim_1 and dim_3 also become frozen.
 
 When dim_2 cycles back to X the values of dim_1 that were read are A and B.  When it 
 becomes frozen, no other element can be added to this dimension.  When label C is
-read form dim_1, it generates the error saying that label C cannot be added to
-dim_1.
+read form dim_1, it generates the warning saying that label C cannot be added to
+dim_1.  Although the warning says that label C cannot be added, it is actually added and
+everything works fine at the end.  Then, if everything works fine, why does a 
+dimension become frozen on the first hand?  The answer will come shortly!
 
 We will now read the file bellow, BadOrder.csv.  It contains the same data as above
 but dimension dim_2 is the first column:
@@ -935,6 +1174,7 @@ but dimension dim_2 is the first column:
     Y	C	G	12
     
 
+
     reader = Jcsv.reader("../data/BadOrder.csv", format: :map, chunk_size: :all, col_sep: ";",
                          dimensions: [:dim_2, :dim_1, :dim_3], deep_map: true)
     table = reader.read[0]
@@ -949,16 +1189,17 @@ but dimension dim_2 is the first column:
     Warning reading row: [Y, C, G, 12] in field 'dim_1'. Dimension 'dim_1' is frozen.  Cannot add label 'C'.
     
 
-Note now that the error happens earlier in the file.  Again, as we read dim_2 we get 
+Note now that the warning happens earlier in the file.  Again, as we read dim_2 we get 
 X, X, Y, Y.  When we cycle back to X, dim_2 is frozen, freezing dim_1 and dim_3 in 
-the sequence.  Now when the first B is read, dim_1 is already frozen and an error is
+the sequence.  Now when the first B is read, dim_1 is already frozen and a warning is
 issued.
 
-Even though an error is issued, reading continues normally and the table can be 
+Even though a warning is issued, reading continues normally and the table can be 
 printed:
 
 
-    > pp table    
+    > pp table
+    
     
     {"X"=>
       {"A"=>{"K"=>{:data=>"1"}, "J"=>{:data=>"2"}},
@@ -970,14 +1211,14 @@ printed:
        "C"=>{"H"=>{:data=>"11"}, "G"=>{:data=>"12"}}}}
     
 
-If reading continues normally, why is an error issued?  For large datasets, when 
+If reading continues normally, why is a warning issued?  For large datasets, when 
 data is organized with the slowest changing dimension first, it becomes easier to
 identify missing or duplicated data.  It is also a necessary condition for reading
 data into a vector, as we will show in the the next section ("Reading into a Vector").
 
-We now show a data file in which there is missing data. Note that we removed the 
+We now show a data file in which there is some missing data. Note that we removed the 
 fourth line from the file, and note also that this is not easily identified.  In a
-larger dataset, seeing this would be very hard.  
+larger dataset, seeing this would be very hard.
 
 
     # File missing_data.csv
@@ -995,6 +1236,7 @@ larger dataset, seeing this would be very hard.
     C	Y	G	12
     
 
+
     reader = Jcsv.reader("../data/missing_data.csv", format: :map, chunk_size: :all, 
                          col_sep: ";", dimensions: [:dim_1, :dim_2, :dim_3],
                          deep_map: true)
@@ -1004,7 +1246,7 @@ larger dataset, seeing this would be very hard.
     Warning reading row: [C, Y, G, 12] in field 'dim_3'. Dimension 'dim_3' is frozen.  Cannot add label 'G'.
     
 
-Again, we get an error with dimension frozen.  This happens when reading the 8th row.
+Again, we get a warning with 'dimension frozen'.  This happens when reading the 8th row.
 Dimension 3 was frozen after reading element K, since this dimension cycled from H 
 back to K.  When reaching the 8th row a new element G is seen and indicates that
 something is wrong in the file.
@@ -1012,7 +1254,8 @@ something is wrong in the file.
 Let's again take a look at what was read:
 
 
-    > pp table    
+    > pp table
+    
     
     {"A"=>{"X"=>{"K"=>{:data=>"1"}, "J"=>{:data=>"2"}}, "Y"=>{"H"=>{:data=>"3"}}},
      "B"=>
@@ -1042,6 +1285,7 @@ Can you quickly see it? Which row is it?
     B	Z	D	11
     
 
+
     reader = Jcsv.reader("../data/missing_data2.csv", format: :map, chunk_size: :all,
                          col_sep: ";", dimensions: [:dim_1, :dim_2, :dim_3],
                          deep_map: true)
@@ -1056,18 +1300,20 @@ error is issued.  The same missing_data2.csv file is read, but passing only two
 dimensions, dim_1 and dim2:
 
 
+
     reader = Jcsv.reader("../data/missing_data2.csv", format: :map,
                          chunk_size: :all, col_sep: ";",
                          dimensions: [:dim_1, :dim_2], deep_map: true)
     table = reader.read[0]
     
-    Key  not unique for this dataset. {:dim_3=>"J", :data=>"2"}
+    RuntimeError: Key  not unique for this dataset. {:dim_3=>"J", :data=>"2"}
     
 
-### Hidding Errors
+### Hidding Warnings
 
-Since errors are shown but data is still read, if the user knows she doesn't want to be
-notified of errors, she could add the suppress_warnings directive:
+Since warnings are shown but data is still read, if the user knows she doesn't want to be
+notified of warnings, she could add the suppress_warnings directive:
+
 
 
     reader = Jcsv.reader("../data/missing_data2.csv", format: :map, chunk_size: :all,
@@ -1077,12 +1323,13 @@ notified of errors, she could add the suppress_warnings directive:
     
     
 
-As can be seen, the code above does not generate any errors.
+As can be seen, the code above does not generate any warnings any more.
 
 
 ### Dimensions to Lists
 
 Reading data with dimensions to lists is also possible, and will generate arrays of arrays:
+
 
 
     reader = Jcsv.reader("../data/GoodOrder.csv", chunk_size: :all, col_sep: ";",
@@ -1091,7 +1338,8 @@ Reading data with dimensions to lists is also possible, and will generate arrays
     
     
 
-    > pp table    
+    > pp table
+    
     
     [[[["A", "X", "K"], "1"],
       [["A", "X", "J"], "2"],
@@ -1107,7 +1355,9 @@ Reading data with dimensions to lists is also possible, and will generate arrays
       [["C", "Y", "G"], "12"]]]
     
 
-This text was Markup formated with CodeWriter: 
+### The Critbit Reader
+
+This text was Markdown formated with CodeWriter: 
   * gem install CodeWriter
   * jruby -S gem install CodeWriter
   * https://github.com/rbotafogo/CodeWriter
