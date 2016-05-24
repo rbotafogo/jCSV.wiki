@@ -85,8 +85,10 @@ jCSV reading features are:
   Then this sequence of filters should do it:
   
 
+
     Jcsv.optional >> Jcsv.float(locale: Brazil) >> Jcsv.in_range(1000, 2000) >> 
     Jcsv.dynamic { |value| rate * value }
+
     
 
   * Date can be parsed by any of Ruby DateTime formats: httpdate, iso8601, jd, etc.;
@@ -104,6 +106,7 @@ should be observed in the records of this data:
   * Records can have line break in them;
   * The mailingAddress column contains data that spans multiple lines 
   * The favouriteQuote column contains data with escaped quotes.
+
   
 
     customerNo,firstName,lastName,birthDate,mailingAddress,married,numberOfKids,favouriteQuote,email,loyaltyPoints
